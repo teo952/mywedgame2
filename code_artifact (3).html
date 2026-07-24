@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>광안리 어벤저스: 해양 수호대</title>
+    <!-- Phaser 3 Game Engine -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <!-- Tailwind CSS for UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container"></div>
+
+    <!-- UI Overlay for Game Dialogs & Reports -->
+    <div id="ui-overlay" class="fixed inset-0 pointer-events-none flex items-center justify-center p-4 z-10">
+        
+        <!-- 1. Start Screen / Title Modal -->
+        <div id="start-modal" class="bg-slate-800/95 border-2 border-cyan-400 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl pointer-events-auto backdrop-blur-md">
+            <div class="text-5xl mb-2 animate-bounce">🏃‍♂️🏖️</div>
+            <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-400 mb-2">광안리 어벤저스</h1>
+            <p class="text-xs text-slate-300 mb-5">아름다운 부산 광안리를 더럽히는 쓰레기와 악당에 맞서 바다를 수호해주세요!</p>
+
+            <!-- Difficulty Selection -->
+            <div class="mb-5">
+                <label class="block text-xs font-bold text-cyan-300 mb-2">🎮 난이도 선택</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-diff="EASY" class="btn-diff py-2 bg-emerald-600 border-2 border-emerald-400 text-white font-bold rounded-xl text-xs hover:bg-emerald-500 transition-all active:scale-95">
+                        🌱 쉬움 (하)
+                    </button>
+                    <button type="button" data-diff="NORMAL" class="btn-diff py-2 bg-cyan-700 border-2 border-cyan-400 text-white font-bold rounded-xl text-xs hover:bg-cyan-500 transition-all active:scale-95 ring-2 ring-cyan-300">
+                        ⚡ 보통 (중)
+                    </button>
+                    <button type="button" data-diff="HARD" class="btn-diff py-2 bg-rose-700 border-2 border-rose-400 text-white font-bold rounded-xl text-xs hover:bg-rose-500 transition-all active:scale-95">
+                        🔥 어려움 (상)
+                    </button>
+                </div>
+            </div>
+
+            <button id="btn-to-guide" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold rounded-xl shadow-lg transform active:scale-95 transition-all">
+                게임 설명 보기 ➔
+            </button>
+        </div>
+
+        <!-- 2. Game Guide Modal -->
+        <div id="guide-modal" class="hidden bg-slate-800/95 border-2 border-cyan-400 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl pointer-events-auto backdrop-blur-md">
+            <div class="text-3xl mb-1">📖</div>
+            <h2 class="text-xl font-bold text-cyan-300 mb-3">작전 가이드</h2>
+            
+            <div class="bg-slate-700/60 p-3 rounded-lg text-left text-xs text-slate-200 mb-5 space-y-3">
+                <div class="border-b border-slate-600 pb-2">
+                    <span class="font-bold text-amber-300">🎮 조작 방법:</span><br>
+                    - 키보드 방향키 <b class="text-cyan-300">[▲ 위] / [▼ 아래]</b> 또는 <b class="text-cyan-300">[W] / [S]</b> 로 라인을 재빠르게 변경합니다.
+                </div>
+                <div class="border-b border-slate-600 pb-2">
+                    <span class="font-bold text-amber-300">🚨 방해물 & 보너스:</span><br>
+                    - 크게 움직이는 <b class="text-rose-400">악당(😈/👾)</b>과 거대한 <b class="text-rose-400">바위(🪨)</b>를 피하세요!<br>
+                    - <b class="text-emerald-300">보너스 아이템(💖, ⭐, 💎)</b> 및 <b class="text-cyan-300">바다 생물(🐢, 🐬, 🐠)</b>을 구출하고 고득점을 노리세요!
+                </div>
+                <div>
+                    <span class="font-bold text-amber-300">🏁 승리 조건:</span><br>
+                    - 각 스테이지의 끝에 등장하는 <b class="text-emerald-300">결승선(🏁)</b>을 통과해 최종 분리수거 미션을 완수하세요!
+                </div>
+            </div>
+
+            <button id="btn-start-game" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-xl shadow-lg transform active:scale-95 transition-all">
+                작전 개시! 🚀
+            </button>
+        </div>
+
+        <!-- 3. Result / Education Modal -->
+        <div id="result-modal" class="hidden bg-slate-800/95 border-2 border-emerald-400 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl pointer-events-auto backdrop-blur-md">
+            <div class="text-4xl mb-2">🎉🏆</div>
+            <h2 class="text-2xl font-bold text-emerald-300 mb-1">임무 완료!</h2>
+            <p class="text-xs text-slate-400 mb-4">당신은 자랑스러운 광안리 환경 수호자입니다!</p>
+            
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="bg-slate-700/50 p-3 rounded-xl border border-slate-600">
+                    <div class="text-xs text-slate-400">최종 점수</div>
+                    <div id="res-score" class="text-xl font-bold text-amber-400">0점</div>
+                </div>
+                <div class="bg-slate-700/50 p-3 rounded-xl border border-slate-600">
+                    <div class="text-xs text-slate-400">구출한 바다생물</div>
+                    <div id="res-rescued" class="text-xl font-bold text-cyan-400">0마리</div>
+                </div>
+            </div>
+
+            <!-- Eco Tip -->
+            <div class="bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-xl text-left text-xs mb-5">
+                <div class="font-bold text-emerald-400 mb-1 flex items-center gap-1">
+                    <i class="fa-solid fa-leaf"></i> 오늘의 광안리 환경 팁
+                </div>
+                <p id="eco-tip-text" class="text-slate-300">페트병은 비닐 라벨을 떼고 깨끗이 씻어서 압착 후 배출해야 재활용률이 90% 이상 높아집니다!</p>
+            </div>
+
+            <button id="btn-restart" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-xl shadow-lg transform active:scale-95 transition-all">
+                다시 도전하기
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Web Audio Synthesizer for SFX
+        const SoundSystem = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playCollect() {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            },
+            playBonus() {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(783.99, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1174.66, this.ctx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.2);
+            },
+            playHit() {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(30, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.5, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            },
+            playWin() {
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.1);
+                    gain.gain.setValueAtTime(0.25, this.ctx.currentTime + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + idx * 0.1 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + idx * 0.1);
+                    osc.stop(this.ctx.currentTime + idx * 0.1 + 0.25);
+                });
+            }
+        };
+
+        // Difficulty Settings
+        const DIFFICULTY_CONFIG = {
+            EASY: { name: '쉬움', speed: 280, spawnDelay: 1000, obstacleProb: 0.35, villainProb: 0.2, distanceToGoal: 25 },
+            NORMAL: { name: '보통', speed: 380, spawnDelay: 750, obstacleProb: 0.45, villainProb: 0.25, distanceToGoal: 35 },
+            HARD: { name: '어려움', speed: 480, spawnDelay: 550, obstacleProb: 0.55, villainProb: 0.35, distanceToGoal: 48 }
+        };
+
+        // Game State Global Container
+        const GameState = {
+            score: 0,
+            rescuedCount: 0,
+            trashCollected: { plastic: 0, can: 0, vinyl: 0, general: 0 },
+            currentStage: 1,
+            selectedDifficulty: 'NORMAL'
+        };
+
+        const ECO_TIPS = [
+            "페트병은 라벨을 떼어내고 투명 페트병 전용 수거함에 버려야 고품질 의류 원사로 재활용됩니다.",
+            "바닷가에 버려진 담배꽁초의 필터는 미세플라스틱으로 변해 바다거북과 먹이사슬을 위협합니다.",
+            "비닐봉지는 이물질을 깨끗이 씻어 말린 후 분리배출해야 재활용할 수 있습니다.",
+            "플라스틱 빨대 대신 다회용 빨대나 대나무 빨대를 사용하는 것만으로도 해양 생물을 보호할 수 있습니다!"
+        ];
+
+        // Lane Heights for 3-Lane Runner
+        const LANES = [400, 480, 550];
+
+        // ==========================================
+        // 1. BEACH RUNNER STAGE (STAGE 1)
+        // ==========================================
+        class BeachStageScene extends Phaser.Scene {
+            constructor() {
+                super({ key: 'BeachStageScene' });
+            }
+
+            create() {
+                GameState.currentStage = 1;
+                this.diff = DIFFICULTY_CONFIG[GameState.selectedDifficulty];
+                this.currentLane = 1;
+                this.spawnedCount = 0;
+                this.isGoalSpawned = false;
+                this.isStunned = false;
+
+                this.addBackground();
+
+                // Player character
+                this.player = this.physics.add.sprite(150, LANES[this.currentLane], 'player_texture');
+                this.player.setDepth(10);
+
+                // Groups
+                this.trashes = this.physics.add.group();
+                this.obstacles = this.physics.add.group();
+                this.villains = this.physics.add.group();
+                this.bonuses = this.physics.add.group();
+
+                // Spawn Loop
+                this.spawnTimer = this.time.addEvent({
+                    delay: this.diff.spawnDelay,
+                    callback: this.spawnEntities,
+                    callbackScope: this,
+                    loop: true
+                });
+
+                // Input Handling
+                this.cursors = this.input.keyboard.createCursorKeys();
+                this.wasd = this.input.keyboard.addKeys({
+                    up: Phaser.Input.Keyboard.KeyCodes.W,
+                    down: Phaser.Input.Keyboard.KeyCodes.S
+                });
+
+                // Overlaps
+                this.physics.add.overlap(this.player, this.trashes, this.collectTrash, null, this);
+                this.physics.add.overlap(this.player, this.bonuses, this.collectBonus, null, this);
+                this.physics.add.overlap(this.player, this.obstacles, this.hitObstacle, null, this);
+                this.physics.add.overlap(this.player, this.villains, this.hitVillain, null, this);
+
+                // UI
+                this.add.text(16, 16, `STAGE 1: 광안리 해변 플로깅 (${this.diff.name})`, { fontSize: '18px', fill: '#0f172a', fontStyle: 'bold' });
+                this.scoreText = this.add.text(16, 42, `점수: ${GameState.score}`, { fontSize: '16px', fill: '#1e293b' });
+                this.progressText = this.add.text(16, 64, `골인 지점까지: ${this.diff.distanceToGoal - this.spawnedCount}m`, { fontSize: '16px', fill: '#1e293b' });
+
+                this.createMobileControls();
+            }
+
+            addBackground() {
+                this.bgSky = this.add.graphics();
+                this.bgSky.fillGradientStyle(0x87CEEB, 0x87CEEB, 0xE0F6FF, 0xE0F6FF, 1);
+                this.bgSky.fillRect(0, 0, 800, 250);
+
+                // Gwangan Bridge
+                const bridge = this.add.graphics();
+                bridge.fillStyle(0xffffff, 0.7);
+                bridge.fillRect(150, 180, 500, 8);
+                bridge.fillRect(250, 120, 15, 68);
+                bridge.fillRect(530, 120, 15, 68);
+                bridge.lineStyle(2, 0xffffff, 0.6);
+                bridge.strokeTriangle(257, 120, 150, 180, 360, 180);
+                bridge.strokeTriangle(537, 120, 360, 180, 650, 180);
+
+                // Sea & Sand
+                const sea = this.add.graphics();
+                sea.fillStyle(0x00a8ff, 1);
+                sea.fillRect(0, 250, 800, 100);
+
+                const sand = this.add.graphics();
+                sand.fillStyle(0xf5cd79, 1);
+                sand.fillRect(0, 350, 800, 250);
+
+                // Lane Markings
+                const lanes = this.add.graphics();
+                lanes.lineStyle(2, 0xeccc68, 0.8);
+                lanes.lineBetween(0, 440, 800, 440);
+                lanes.lineBetween(0, 515, 800, 515);
+
+                // Player Texture (Gull without top hat/box)
+                if (!this.textures.exists('player_texture')) {
+                    const pCanvas = this.textures.createCanvas('player_texture', 48, 48);
+                    const ctx = pCanvas.context;
+                    // Body
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.arc(24, 24, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Beak
+                    ctx.fillStyle = '#FFA500';
+                    ctx.beginPath();
+                    ctx.moveTo(36, 20);
+                    ctx.lineTo(46, 24);
+                    ctx.lineTo(36, 28);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Eye
+                    ctx.fillStyle = '#000000';
+                    ctx.beginPath();
+                    ctx.arc(28, 18, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    pCanvas.refresh();
+                }
+
+                // Rock Obstacle Texture
+                if (!this.textures.exists('obstacle_rock_large')) {
+                    const rCanvas = this.textures.createCanvas('obstacle_rock_large', 54, 54);
+                    const ctx = rCanvas.context;
+                    ctx.fillStyle = '#d97706';
+                    ctx.beginPath();
+                    ctx.ellipse(27, 46, 22, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#64748b';
+                    ctx.beginPath();
+                    ctx.moveTo(12, 42);
+                    ctx.lineTo(6, 26);
+                    ctx.lineTo(18, 8);
+                    ctx.lineTo(38, 6);
+                    ctx.lineTo(50, 22);
+                    ctx.lineTo(46, 42);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.beginPath();
+                    ctx.moveTo(18, 8);
+                    ctx.lineTo(38, 6);
+                    ctx.lineTo(30, 24);
+                    ctx.lineTo(16, 22);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(28, 18);
+                    ctx.lineTo(34, 32);
+                    ctx.lineTo(26, 38);
+                    ctx.stroke();
+
+                    rCanvas.refresh();
+                }
+
+                this.createEmojiTexture('villain_devil_large', '😈', 48);
+                this.createEmojiTexture('bonus_heart', '💖', 36);
+                this.createEmojiTexture('bonus_star', '⭐', 36);
+
+                this.createEmojiTexture('trash_plastic', '🍾', 36);
+                this.createEmojiTexture('trash_can', '🥫', 36);
+                this.createEmojiTexture('trash_vinyl', '🛍️', 36);
+                this.createEmojiTexture('trash_general', '🧹', 36);
+            }
+
+            createEmojiTexture(key, emoji, size = 36) {
+                if (!this.textures.exists(key)) {
+                    const tCanvas = this.textures.createCanvas(key, size, size);
+                    const ctx = tCanvas.context;
+                    ctx.font = `${Math.floor(size * 0.8)}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(emoji, size / 2, size / 2);
+                    tCanvas.refresh();
+                }
+            }
+
+            spawnEntities() {
+                if (this.isGoalSpawned) return;
+
+                this.spawnedCount++;
+                const remaining = Math.max(0, this.diff.distanceToGoal - this.spawnedCount);
+                this.progressText.setText(`골인 지점까지: ${remaining}m`);
+
+                if (this.spawnedCount >= this.diff.distanceToGoal) {
+                    this.isGoalSpawned = true;
+                    this.spawnFinishLine();
+                    return;
+                }
+
+                const laneIdx = Phaser.Math.Between(0, 2);
+                const randVal = Math.random();
+
+                if (randVal < this.diff.obstacleProb) {
+                    const obs = this.obstacles.create(850, LANES[laneIdx], 'obstacle_rock_large');
+                    obs.setVelocityX(-this.diff.speed);
+                } else if (randVal < this.diff.obstacleProb + this.diff.villainProb) {
+                    // Stage 1 Villain (😈): Speed reduced for easier dodging
+                    const villain = this.villains.create(850, LANES[laneIdx], 'villain_devil_large');
+                    villain.setScale(1.4);
+                    villain.setVelocityX(-this.diff.speed + 20); // Slowed down speed
+
+                    const targetLaneY = LANES[(laneIdx + 1) % 3];
+                    this.tweens.add({
+                        targets: villain,
+                        y: targetLaneY,
+                        duration: 900, // Slower tween movement
+                        yoyo: true,
+                        repeat: -1,
+                        ease: 'Sine.easeInOut'
+                    });
+                } else if (randVal > 0.82) {
+                    const isStar = Math.random() < 0.5;
+                    const bonusKey = isStar ? 'bonus_star' : 'bonus_heart';
+                    const bonus = this.bonuses.create(850, LANES[laneIdx], bonusKey);
+                    bonus.isStar = isStar;
+                    bonus.setVelocityX(-this.diff.speed);
+                } else {
+                    const types = [
+                        { key: 'trash_plastic', category: 'plastic' },
+                        { key: 'trash_can', category: 'can' },
+                        { key: 'trash_vinyl', category: 'vinyl' },
+                        { key: 'trash_general', category: 'general' }
+                    ];
+                    const type = types[Phaser.Math.Between(0, types.length - 1)];
+                    const trash = this.trashes.create(850, LANES[laneIdx], type.key);
+                    trash.category = type.category;
+                    trash.setVelocityX(-this.diff.speed);
+                }
+            }
+
+            createFinishLineTexture() {
+                if (!this.textures.exists('finish_line')) {
+                    const goalCanvas = this.textures.createCanvas('finish_line', 40, 220);
+                    if (goalCanvas) {
+                        const ctx = goalCanvas.context;
+                        ctx.fillStyle = '#000000';
+                        ctx.fillRect(0, 0, 40, 220);
+                        ctx.fillStyle = '#ffffff';
+                        for (let i = 0; i < 11; i++) {
+                            if (i % 2 === 0) {
+                                ctx.fillRect(0, i * 20, 20, 20);
+                                ctx.fillRect(20, (i + 1) * 20, 20, 20);
+                            }
+                        }
+                        goalCanvas.refresh();
+                    }
+                }
+            }
+
+            spawnFinishLine() {
+                this.createFinishLineTexture();
+
+                this.finishLine = this.physics.add.sprite(880, 475, 'finish_line');
+                this.finishLine.setVelocityX(-this.diff.speed);
+
+                this.physics.add.overlap(this.player, this.finishLine, () => {
+                    SoundSystem.playWin();
+                    this.spawnTimer.remove();
+                    this.add.text(400, 300, '🏁 1단계 골인 성공! 🏁', {
+                        fontSize: '32px', fill: '#0284c7', fontStyle: 'bold', backgroundColor: '#ffffff', padding: { x: 12, y: 8 }
+                    }).setOrigin(0.5);
+
+                    this.time.delayedCall(1200, () => {
+                        this.scene.start('OceanStageScene');
+                    });
+                }, null, this);
+            }
+
+            collectTrash(player, trash) {
+                SoundSystem.playCollect();
+                GameState.trashCollected[trash.category]++;
+                GameState.score += 10;
+
+                const txt = this.add.text(trash.x, trash.y - 10, '+10 획득!', { fontSize: '14px', fill: '#0284c7', fontStyle: 'bold' });
+                this.tweens.add({
+                    targets: txt,
+                    y: trash.y - 40,
+                    alpha: 0,
+                    duration: 600,
+                    onComplete: () => txt.destroy()
+                });
+
+                trash.destroy();
+                this.scoreText.setText(`점수: ${GameState.score}`);
+            }
+
+            collectBonus(player, bonus) {
+                SoundSystem.playBonus();
+                const pts = bonus.isStar ? 25 : 30;
+                const label = bonus.isStar ? '⭐ 보너스! +25' : '💖 보너스! +30';
+                GameState.score += pts;
+
+                const txt = this.add.text(bonus.x, bonus.y - 10, label, { fontSize: '15px', fill: '#ec4899', fontStyle: 'bold' });
+                this.tweens.add({
+                    targets: txt,
+                    y: bonus.y - 40,
+                    alpha: 0,
+                    duration: 700,
+                    onComplete: () => txt.destroy()
+                });
+
+                bonus.destroy();
+                this.scoreText.setText(`점수: ${GameState.score}`);
+            }
+
+            hitObstacle(player, rock) {
+                if (this.isStunned) return;
+                SoundSystem.playHit();
+                rock.destroy();
+
+                GameState.score = Math.max(0, GameState.score - 10);
+                this.scoreText.setText(`점수: ${GameState.score}`);
+
+                this.triggerStunEffect('💥 바위 충돌! -10');
+            }
+
+            hitVillain(player, villain) {
+                if (this.isStunned) return;
+                SoundSystem.playHit();
+                villain.destroy();
+
+                GameState.score = Math.max(0, GameState.score - 20);
+                this.scoreText.setText(`점수: ${GameState.score}`);
+
+                this.triggerStunEffect('😈 악당 습격! -20');
+            }
+
+            triggerStunEffect(msg) {
+                this.isStunned = true;
+                this.cameras.main.shake(200, 0.018);
+
+                const txt = this.add.text(this.player.x, this.player.y - 30, msg, { fontSize: '16px', fill: '#ef4444', fontStyle: 'bold' });
+                this.tweens.add({
+                    targets: txt,
+                    y: this.player.y - 60,
+                    alpha: 0,
+                    duration: 800,
+                    onComplete: () => txt.destroy()
+                });
+
+                this.player.setTint(0xff0000);
+                this.time.delayedCall(600, () => {
+                    this.player.clearTint();
+                    this.isStunned = false;
+                });
+            }
+
+            createMobileControls() {
+                const upBtn = this.add.circle(100, 480, 32, 0x0284c7, 0.8).setInteractive();
+                this.add.text(100, 480, '▲ 위로', { fontSize: '13px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+
+                const downBtn = this.add.circle(100, 550, 32, 0x0284c7, 0.8).setInteractive();
+                this.add.text(100, 550, '▼ 아래로', { fontSize: '13px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+
+                upBtn.on('pointerdown', () => this.moveLane(-1));
+                downBtn.on('pointerdown', () => this.moveLane(1));
+            }
+
+            moveLane(dir) {
+                if (this.isStunned) return;
+                this.currentLane = Phaser.Math.Clamp(this.currentLane + dir, 0, 2);
+                this.tweens.add({
+                    targets: this.player,
+                    y: LANES[this.currentLane],
+                    duration: 150,
+                    ease: 'Power1'
+                });
+            }
+
+            update() {
+                if (Phaser.Input.Keyboard.JustDown(this.cursors.up) || Phaser.Input.Keyboard.JustDown(this.wasd.up)) {
+                    this.moveLane(-1);
+                } else if (Phaser.Input.Keyboard.JustDown(this.cursors.down) || Phaser.Input.Keyboard.JustDown(this.wasd.down)) {
+                    this.moveLane(1);
+                }
+
+                this.trashes.getChildren().forEach(item => { if (item.x < -50) item.destroy(); });
+                this.bonuses.getChildren().forEach(item => { if (item.x < -50) item.destroy(); });
+                this.obstacles.getChildren().forEach(item => { if (item.x < -50) item.destroy(); });
+                this.villains.getChildren().forEach(item => { if (item.x < -50) item.destroy(); });
+            }
+        }
+
+        // ==========================================
+        // 2. OCEAN RUNNER STAGE (STAGE 2)
+        // ==========================================
+        class OceanStageScene extends Phaser.Scene {
+            constructor() {
+                super({ key: 'OceanStageScene' });
+            }
+
+            create() {
+                GameState.currentStage = 2;
+                this.diff = DIFFICULTY_CONFIG[GameState.selectedDifficulty];
+                this.currentLane = 1;
+                this.spawnedCount = 0;
+                this.isGoalSpawned = false;
+                this.isStunned = false;
+
+                this.drawOceanBackground();
+
+                // Player
+                this.player = this.physics.add.sprite(150, LANES[this.currentLane], 'player_texture');
+                this.player.setDepth(10);
+
+                // Groups
+                this.oceanItems = this.physics.add.group();
+                this.obstacles = this.physics.add.group();
+                this.villains = this.physics.add.group();
+                this.bonuses = this.physics.add.group();
+
+                // Spawn Loop
+                this.spawnTimer = this.time.addEvent({
+                    delay: this.diff.spawnDelay,
+                    callback: this.spawnOceanEntities,
+                    callbackScope: this,
+                    loop: true
+                });
+
+                this.cursors = this.input.keyboard.createCursorKeys();
+                this.wasd = this.input.keyboard.addKeys({
+                    up: Phaser.Input.Keyboard.KeyCodes.W,
+                    down: Phaser.Input.Keyboard.KeyCodes.S
+                });
+
+                this.physics.add.overlap(this.player, this.oceanItems, this.interactItem, null, this);
+                this.physics.add.overlap(this.player, this.bonuses, this.collectBonus, null, this);
+                this.physics.add.overlap(this.player, this.obstacles, this.hitObstacle, null, this);
+                this.physics.add.overlap(this.player, this.villains, this.hitVillain, null, this);
+
+                // UI
+                this.add.text(16, 16, `STAGE 2: 바닷속 잠수 러너 (${this.diff.name})`, { fontSize: '18px', fill: '#ffffff', fontStyle: 'bold' });
+                this.scoreText = this.add.text(16, 42, `점수: ${GameState.score}`, { fontSize: '16px', fill: '#7ed6df' });
+                this.progressText = this.add.text(16, 64, `골인 지점까지: ${this.diff.distanceToGoal - this.spawnedCount}m`, { fontSize: '16px', fill: '#7ed6df' });
+
+                this.createMobileControls();
+            }
+
+            drawOceanBackground() {
+                const graphics = this.add.graphics();
+                graphics.fillGradientStyle(0x0f4c81, 0x0f4c81, 0x051937, 0x051937, 1);
+                graphics.fillRect(0, 0, 800, 600);
+
+                const lanes = this.add.graphics();
+                lanes.lineStyle(1, 0x38bdf8, 0.4);
+                lanes.lineBetween(0, 440, 800, 440);
+                lanes.lineBetween(0, 515, 800, 515);
+
+                // Trapped Turtle
+                if (!this.textures.exists('trapped_turtle')) {
+                    const c = this.textures.createCanvas('trapped_turtle', 36, 36);
+                    const ctx = c.context;
+                    ctx.font = '24px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('🐢', 18, 18);
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(4, 4, 28, 28);
+                    c.refresh();
+                }
+
+                // Trapped Dolphin
+                if (!this.textures.exists('trapped_dolphin')) {
+                    const c = this.textures.createCanvas('trapped_dolphin', 36, 36);
+                    const ctx = c.context;
+                    ctx.font = '24px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('🐬', 18, 18);
+                    ctx.strokeStyle = '#f43f5e';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(4, 4, 28, 28);
+                    c.refresh();
+                }
+
+                // Trapped Tropical Fish
+                if (!this.textures.exists('trapped_fish')) {
+                    const c = this.textures.createCanvas('trapped_fish', 36, 36);
+                    const ctx = c.context;
+                    ctx.font = '24px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('🐠', 18, 18);
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(4, 4, 28, 28);
+                    c.refresh();
+                }
+
+                this.createEmojiTexture('villain_monster_large', '👾', 48);
+                this.createEmojiTexture('bonus_heart', '💖', 36);
+                this.createEmojiTexture('bonus_star', '⭐', 36);
+                this.createEmojiTexture('bonus_gem', '💎', 36);
+            }
+
+            createEmojiTexture(key, emoji, size = 36) {
+                if (!this.textures.exists(key)) {
+                    const tCanvas = this.textures.createCanvas(key, size, size);
+                    const ctx = tCanvas.context;
+                    ctx.font = `${Math.floor(size * 0.8)}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(emoji, size / 2, size / 2);
+                    tCanvas.refresh();
+                }
+            }
+
+            spawnOceanEntities() {
+                if (this.isGoalSpawned) return;
+
+                this.spawnedCount++;
+                const remaining = Math.max(0, this.diff.distanceToGoal - this.spawnedCount);
+                this.progressText.setText(`골인 지점까지: ${remaining}m`);
+
+                if (this.spawnedCount >= this.diff.distanceToGoal) {
+                    this.isGoalSpawned = true;
+                    this.spawnFinishLine();
+                    return;
+                }
+
+                const laneIdx = Phaser.Math.Between(0, 2);
+                const randVal = Math.random();
+
+                if (randVal < this.diff.obstacleProb * 0.7) {
+                    const rock = this.obstacles.create(850, LANES[laneIdx], 'obstacle_rock_large');
+                    rock.setVelocityX(-this.diff.speed);
+                } else if (randVal < (this.diff.obstacleProb * 0.7) + this.diff.villainProb) {
+                    // Stage 2 Villain (👾)
+                    const villain = this.villains.create(850, LANES[laneIdx], 'villain_monster_large');
+                    villain.setScale(1.4);
+                    villain.setVelocityX(-this.diff.speed - 60);
+
+                    const targetY = laneIdx === 0 ? LANES[2] : LANES[0];
+                    this.tweens.add({
+                        targets: villain,
+                        y: targetY,
+                        duration: 750,
+                        yoyo: true,
+                        repeat: -1,
+                        ease: 'Sine.easeInOut'
+                    });
+                } else if (randVal > 0.55) {
+                    // Significantly increased bonus item spawn rate (~45% chance per tick)
+                    const items = ['bonus_heart', 'bonus_star', 'bonus_gem'];
+                    const key = items[Phaser.Math.Between(0, items.length - 1)];
+                    const bonus = this.bonuses.create(850, LANES[laneIdx], key);
+                    bonus.itemKey = key;
+                    bonus.setVelocityX(-this.diff.speed);
+                } else {
+                    // Spawn Animal or Trash
+                    const isAnimal = Math.random() < 0.5;
+                    const trashKeys = ['trash_plastic', 'trash_can', 'trash_vinyl', 'trash_general'];
+
+                    let item;
+                    if (isAnimal) {
+                        const animals = [
+                            { key: 'trapped_turtle', name: '거북이', pts: 30 },
+                            { key: 'trapped_dolphin', name: '돌고래', pts: 40 },
+                            { key: 'trapped_fish', name: '열대어', pts: 25 }
+                        ];
+                        const selAnimal = animals[Phaser.Math.Between(0, animals.length - 1)];
+                        item = this.oceanItems.create(850, LANES[laneIdx], selAnimal.key);
+                        item.isAnimal = true;
+                        item.animalName = selAnimal.name;
+                        item.pts = selAnimal.pts;
+                    } else {
+                        const key = trashKeys[Phaser.Math.Between(0, trashKeys.length - 1)];
+                        item = this.oceanItems.create(850, LANES[laneIdx], key);
+                        item.isAnimal = false;
+                        item.category = key.replace('trash_', '');
+                    }
+                    item.setVelocityX(-this.diff.speed);
+                }
+            }
+
+            createFinishLineTexture() {
+                if (!this.textures.exists('finish_line')) {
+                    const goalCanvas = this.textures.createCanvas('finish_line', 40, 220);
+                    if (goalCanvas) {
+                        const ctx = goalCanvas.context;
+                        ctx.fillStyle = '#000000';
+                        ctx.fillRect(0, 0, 40, 220);
+                        ctx.fillStyle = '#ffffff';
+                        for (let i = 0; i < 11; i++) {
+                            if (i % 2 === 0) {
+                                ctx.fillRect(0, i * 20, 20, 20);
+                                ctx.fillRect(20, (i + 1) * 20, 20, 20);
+                            }
+                        }
+                        goalCanvas.refresh();
+                    }
+                }
+            }
+
+            spawnFinishLine() {
+                this.createFinishLineTexture();
+
+                this.finishLine = this.physics.add.sprite(880, 475, 'finish_line');
+                this.finishLine.setVelocityX(-this.diff.speed);
+
+                this.physics.add.overlap(this.player, this.finishLine, () => {
+                    SoundSystem.playWin();
+                    this.spawnTimer.remove();
+                    this.add.text(400, 300, '🏁 2단계 골인 성공! 🏁', {
+                        fontSize: '32px', fill: '#38bdf8', fontStyle: 'bold', backgroundColor: '#0f172a', padding: { x: 12, y: 8 }
+                    }).setOrigin(0.5);
+
+                    this.time.delayedCall(1200, () => {
+                        this.scene.start('RecyclingStageScene');
+                    });
+                }, null, this);
+            }
+
+            interactItem(player, item) {
+                SoundSystem.playCollect();
+                if (item.isAnimal) {
+                    GameState.rescuedCount++;
+                    GameState.score += item.pts;
+                    this.showEffect(item.x, item.y, `${item.animalName} 구출! +${item.pts}`, '#38bdf8');
+                } else {
+                    GameState.trashCollected[item.category]++;
+                    GameState.score += 15;
+                    this.showEffect(item.x, item.y, '+15', '#a7f3d0');
+                }
+
+                item.destroy();
+                this.scoreText.setText(`점수: ${GameState.score}`);
+            }
+
+            collectBonus(player, bonus) {
+                SoundSystem.playBonus();
+                let pts = 30;
+                let label = '💖 보너스! +30';
+                if (bonus.itemKey === 'bonus_star') { pts = 25; label = '⭐ 보너스! +25'; }
+                if (bonus.itemKey === 'bonus_gem') { pts = 50; label = '💎 슈퍼 보너스! +50'; }
+
+                GameState.score += pts;
+
+                const txt = this.add.text(bonus.x, bonus.y - 10, label, { fontSize: '15px', fill: '#38bdf8', fontStyle: 'bold' });
+                this.tweens.add({
+                    targets: txt,
+                    y: bonus.y - 40,
+                    alpha: 0,
+                    duration: 700,
+                    onComplete: () => txt.destroy()
+                });
+
+                bonus.destroy();
+                this.scoreText.setText(`점수: ${GameState.score}`);
+            }
+
+            hitObstacle(player, rock) {
+                if (this.isStunned) return;
+                SoundSystem.playHit();
+                rock.destroy();
+
+                GameState.score = Math.max(0, GameState.score - 10);
+                this.scoreText.setText(`점수: ${GameState.score}`);
+
+                this.triggerStunEffect('💥 해저 암초 충돌! -10');
+            }
+
+            hitVillain(player, villain) {
+                if (this.isStunned) return;
+                SoundSystem.playHit();
+                villain.destroy();
+
+                GameState.score = Math.max(0, GameState.score - 20);
+                this.scoreText.setText(`점수: ${GameState.score}`);
+
+                this.triggerStunEffect('👾 외계 쓰레기 악당 습격! -20');
+            }
+
+            triggerStunEffect(msg) {
+                this.isStunned = true;
+                this.cameras.main.shake(200, 0.018);
+
+                const txt = this.add.text(this.player.x, this.player.y - 30, msg, { fontSize: '16px', fill: '#ef4444', fontStyle: 'bold' });
+                this.tweens.add({
+                    targets: txt,
+                    y: this.player.y - 60,
+                    alpha: 0,
+                    duration: 800,
+                    onComplete: () => txt.destroy()
+                });
+
+                this.player.setTint(0xff0000);
+                this.time.delayedCall(600, () => {
+                    this.player.clearTint();
+                    this.isStunned = false;
+                });
+            }
+
+            showEffect(x, y, text, color) {
+                const txt = this.add.text(x, y - 10, text, { fontSize: '14px', fill: color, fontStyle: 'bold' });
+                this.tweens.add({
+                    targets: txt,
+                    y: y - 40,
+                    alpha: 0,
+                    duration: 600,
+                    onComplete: () => txt.destroy()
+                });
+            }
+
+            createMobileControls() {
+                const upBtn = this.add.circle(100, 480, 32, 0x0284c7, 0.8).setInteractive();
+                this.add.text(100, 480, '▲ 위로', { fontSize: '13px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+
+                const downBtn = this.add.circle(100, 550, 32, 0x0284c7, 0.8).setInteractive();
+                this.add.text(100, 550, '▼ 아래로', { fontSize: '13px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+
+                upBtn.on('pointerdown', () => this.moveLane(-1));
+                downBtn.on('pointerdown', () => this.moveLane(1));
+            }
+
+            moveLane(dir) {
+                if (this.isStunned) return;
+                this.currentLane = Phaser.Math.Clamp(this.currentLane + dir, 0, 2);
+                this.tweens.add({
+                    targets: this.player,
+                    y: LANES[this.currentLane],
+                    duration: 150,
+                    ease: 'Power1'
+                });
+            }
+
+            update() {
+                if (Phaser.Input.Keyboard.JustDown(this.cursors.up) || Phaser.Input.Keyboard.JustDown(this.wasd.up)) {
+                    this.moveLane(-1);
+                } else if (Phaser.Input.Keyboard.JustDown(this.cursors.down) || Phaser.Input.Keyboard.JustDown(this.wasd.down)) {
+                    this.moveLane(1);
+                }
+
+                this.oceanItems.getChildren().forEach(item => { if (item.x < -50) item.destroy(); });
+                this.bonuses.getChildren().forEach(item => { if (item.x < -50) item.destroy(); });
+                this.obstacles.getChildren().forEach(item => { if (item.x < -50) item.destroy(); });
+                this.villains.getChildren().forEach(item => { if (item.x < -50) item.destroy(); });
+            }
+        }
+
+        // ==========================================
+        // 3. RECYCLING MINI-GAME (STAGE 3)
+        // ==========================================
+        class RecyclingStageScene extends Phaser.Scene {
+            constructor() {
+                super({ key: 'RecyclingStageScene' });
+            }
+
+            create() {
+                GameState.currentStage = 3;
+                this.diff = DIFFICULTY_CONFIG[GameState.selectedDifficulty];
+                this.cameras.main.setBackgroundColor('#1e293b');
+
+                this.add.text(400, 30, `STAGE 3: 분리수거 미니게임 (${this.diff.name})`, { fontSize: '20px', fill: '#38bdf8', fontStyle: 'bold' }).setOrigin(0.5);
+                this.add.text(400, 60, '쓰레기 명표를 확인하고 올바른 수거함으로 드래그하세요', { fontSize: '14px', fill: '#94a3b8' }).setOrigin(0.5);
+
+                this.bins = [];
+                this.createRecycleBins();
+                this.createDraggableTrashes();
+
+                this.scoreText = this.add.text(16, 16, `점수: ${GameState.score}`, { fontSize: '16px', fill: '#f1f5f9' });
+            }
+
+            createRecycleBins() {
+                const binData = [
+                    { key: 'plastic', name: '플라스틱', color: 0x00d2d3, x: 130 },
+                    { key: 'can', name: '캔 / 고철', color: 0xff6b6b, x: 310 },
+                    { key: 'vinyl', name: '비닐류', color: 0xfeca57, x: 490 },
+                    { key: 'general', name: '일반 쓰레기', color: 0x546de5, x: 670 }
+                ];
+
+                binData.forEach(data => {
+                    const bin = this.add.rectangle(data.x, 480, 130, 160, data.color, 0.3);
+                    bin.setStrokeStyle(3, data.color);
+
+                    this.add.text(data.x, 430, '🗑️', { fontSize: '32px' }).setOrigin(0.5);
+                    this.add.text(data.x, 480, data.name, { fontSize: '15px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+
+                    bin.category = data.key;
+                    this.bins.push(bin);
+                });
+            }
+
+            createDraggableTrashes() {
+                this.itemsToClassify = [];
+                const trashList = [
+                    { key: 'trash_plastic', name: '투명 페트병', category: 'plastic' },
+                    { key: 'trash_can', name: '음료수 캔', category: 'can' },
+                    { key: 'trash_vinyl', name: '과자 비닐봉지', category: 'vinyl' },
+                    { key: 'trash_general', name: '사용한 휴지', category: 'general' },
+                    { key: 'trash_plastic', name: '플라스틱 컵', category: 'plastic' },
+                    { key: 'trash_general', name: '부러진 나무젓가락', category: 'general' }
+                ];
+
+                let itemCount = 4;
+                if (GameState.selectedDifficulty === 'NORMAL') itemCount = 5;
+                if (GameState.selectedDifficulty === 'HARD') itemCount = 6;
+
+                for (let i = 0; i < itemCount; i++) {
+                    const t = trashList[i];
+                    const posX = 120 + i * (560 / Math.max(1, itemCount - 1));
+                    const posY = 180;
+
+                    const container = this.add.container(posX, posY);
+
+                    const sprite = this.add.sprite(0, -10, t.key);
+                    sprite.setScale(1.4);
+
+                    const label = this.add.text(0, 20, t.name, {
+                        fontSize: '12px',
+                        fill: '#ffffff',
+                        backgroundColor: '#0f172a',
+                        padding: { x: 4, y: 2 }
+                    }).setOrigin(0.5);
+
+                    container.add([sprite, label]);
+                    container.setSize(70, 70);
+                    container.setInteractive({ draggable: true });
+
+                    container.category = t.category;
+                    container.originalX = posX;
+                    container.originalY = posY;
+
+                    this.itemsToClassify.push(container);
+                }
+
+                // Drag Events
+                this.input.on('drag', (pointer, gameObject, dragX, dragY) => {
+                    gameObject.x = dragX;
+                    gameObject.y = dragY;
+                });
+
+                this.input.on('dragend', (pointer, gameObject) => {
+                    let sorted = false;
+
+                    this.bins.forEach(bin => {
+                        if (Phaser.Geom.Rectangle.Contains(bin.getBounds(), gameObject.x, gameObject.y)) {
+                            if (bin.category === gameObject.category) {
+                                SoundSystem.playCollect();
+                                GameState.score += 20;
+                                this.showEffect(gameObject.x, gameObject.y, '정답! +20', '#4ade80');
+                                gameObject.destroy();
+                                sorted = true;
+                            } else {
+                                SoundSystem.playHit();
+                                GameState.score = Math.max(0, GameState.score - 5);
+                                this.showEffect(gameObject.x, gameObject.y, '오답 -5', '#f87171');
+                                gameObject.x = gameObject.originalX;
+                                gameObject.y = gameObject.originalY;
+                            }
+                        }
+                    });
+
+                    if (!sorted && gameObject.active) {
+                        gameObject.x = gameObject.originalX;
+                        gameObject.y = gameObject.originalY;
+                    }
+
+                    this.scoreText.setText(`점수: ${GameState.score}`);
+                    this.checkCompletion();
+                });
+            }
+
+            showEffect(x, y, text, color) {
+                const t = this.add.text(x, y, text, { fontSize: '16px', fill: color, fontStyle: 'bold' }).setOrigin(0.5);
+                this.tweens.add({
+                    targets: t,
+                    y: y - 40,
+                    alpha: 0,
+                    duration: 800,
+                    onComplete: () => t.destroy()
+                });
+            }
+
+            checkCompletion() {
+                const remaining = this.itemsToClassify.filter(i => i.active).length;
+                if (remaining === 0) {
+                    SoundSystem.playWin();
+                    this.time.delayedCall(800, () => {
+                        this.finishGame();
+                    });
+                }
+            }
+
+            finishGame() {
+                document.getElementById('res-score').innerText = `${GameState.score}점`;
+                document.getElementById('res-rescued').innerText = `${GameState.rescuedCount}마리`;
+                
+                const randomTip = ECO_TIPS[Math.floor(Math.random() * ECO_TIPS.length)];
+                document.getElementById('eco-tip-text').innerText = randomTip;
+
+                document.getElementById('result-modal').classList.remove('hidden');
+            }
+        }
+
+        // Phaser Configuration
+        const config = {
+            type: Phaser.AUTO,
+            width: 800,
+            height: 600,
+            parent: 'game-container',
+            physics: {
+                default: 'arcade',
+                arcade: {
+                    gravity: { y: 0 },
+                    debug: false
+                }
+            },
+            scene: [BeachStageScene, OceanStageScene, RecyclingStageScene]
+        };
+
+        let game;
+
+        // Difficulty Selector Logic
+        document.querySelectorAll('.btn-diff').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.btn-diff').forEach(b => b.classList.remove('ring-2', 'ring-cyan-300'));
+                const target = e.currentTarget;
+                target.classList.add('ring-2', 'ring-cyan-300');
+                GameState.selectedDifficulty = target.getAttribute('data-diff');
+            });
+        });
+
+        // 1. Start Modal -> Guide Modal
+        document.getElementById('btn-to-guide').addEventListener('click', () => {
+            SoundSystem.init();
+            document.getElementById('start-modal').classList.add('hidden');
+            document.getElementById('guide-modal').classList.remove('hidden');
+        });
+
+        // 2. Guide Modal -> Start Game
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+            document.getElementById('guide-modal').classList.add('hidden');
+            
+            // Reset Global State Variables
+            GameState.score = 0;
+            GameState.rescuedCount = 0;
+            GameState.trashCollected = { plastic: 0, can: 0, vinyl: 0, general: 0 };
+
+            if (!game) {
+                game = new Phaser.Game(config);
+            } else {
+                game.scene.stop('BeachStageScene');
+                game.scene.stop('OceanStageScene');
+                game.scene.stop('RecyclingStageScene');
+                game.scene.start('BeachStageScene');
+            }
+        });
+
+        // 3. Restart Button Event
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            document.getElementById('result-modal').classList.add('hidden');
+            document.getElementById('start-modal').classList.remove('hidden');
+
+            GameState.score = 0;
+            GameState.rescuedCount = 0;
+            GameState.trashCollected = { plastic: 0, can: 0, vinyl: 0, general: 0 };
+
+            if (game) {
+                game.scene.stop('BeachStageScene');
+                game.scene.stop('OceanStageScene');
+                game.scene.stop('RecyclingStageScene');
+            }
+        });
+    </script>
+</body>
+</html>
